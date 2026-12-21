@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   security:
-    # pin to a commit of typo3-security; Dependabot (package-ecosystem github-actions) keeps it current
+    # @main on purpose: new rules of typo3-security reach every extension without a commit here
     uses: WapplerSystems/typo3-security/.github/workflows/typo3-extension.yml@main
     with:
       php-version: '8.4'
