@@ -71,6 +71,15 @@ rules:
       - pattern: in_array(...)
       - pattern: isset(...)
       - pattern: empty(...)
+      # helpers that get the query builder build their part of the query on it (named parameters); the rule checks
+      # the helper itself, where its parameters are sources
+      - patterns:
+          - pattern-either:
+              - pattern: $C::$M($QB, ...)
+              - pattern: $O->$M($QB, ...)
+          - metavariable-regex:
+              metavariable: $QB
+              regex: ^\$(qb|queryBuilder|subQueryBuilder|subQuery)$
       - pattern: $Q->quoteIdentifier(...)
       - pattern: $Q->quoteIdentifiers(...)
       - pattern: $Q->quote(...)

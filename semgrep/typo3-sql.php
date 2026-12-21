@@ -69,3 +69,27 @@ class Repository
         $query->in('uid', $request->getArgument('ids'));
     }
 }
+
+class Scope
+{
+    public static function constraint($qb, $site): string
+    {
+        // ruleid: typo3-raw-sql-from-input
+        return $qb->expr()->eq('site', $site);
+    }
+
+    public static function boundConstraint($qb, $site): string
+    {
+        // ok: typo3-raw-sql-from-input
+        return $qb->expr()->eq('site', $qb->createNamedParameter($site));
+    }
+
+    public function find($site)
+    {
+        $qb = $this->pool->getQueryBuilderForTable('x');
+        // ok: typo3-raw-sql-from-input
+        $qb->andWhere(Scope::boundConstraint($qb, $site));
+        // ruleid: typo3-raw-sql-from-input
+        $qb->andWhere(Scope::render($site));
+    }
+}
