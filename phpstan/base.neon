@@ -1,0 +1,4 @@
+# Base configuration of typo3-security; the generated configuration adds paths, level and the baseline of the
+# extension. An own Build/phpstan/phpstan.neon can include this file too.
+parameters:
+    reportUnmatchedIgnoredErrors: true

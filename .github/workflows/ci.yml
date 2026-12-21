@@ -1,0 +1,28 @@
+# The Semgrep rules still find what they were written for, and the script and the workflows are valid.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    name: Semgrep rule tests, shellcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container:
+      image: semgrep/semgrep:1.189.0@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Rule tests (semgrep/*.php)
+        run: semgrep --test --metrics=off semgrep
+      - name: Scan this repository (secrets, workflows)
+        run: semgrep scan --metrics=off --error --config p/secrets --config p/github-actions --exclude semgrep

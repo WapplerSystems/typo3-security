@@ -1,0 +1,31 @@
+{
+    "name": "wapplersystems/typo3-security",
+    "description": "Security checks for TYPO3 extensions: composer audit, Psalm taint analysis with TYPO3/Doctrine sinks, PHPStan and Semgrep rules for raw SQL in TYPO3 queries – one command locally and a reusable GitHub workflow.",
+    "type": "library",
+    "keywords": ["TYPO3", "security", "psalm", "semgrep", "phpstan", "sql injection"],
+    "homepage": "https://github.com/WapplerSystems/typo3-security",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "Sven Wappler",
+            "email": "typo3@wappler.systems",
+            "homepage": "https://wappler.systems",
+            "role": "Developer"
+        }
+    ],
+    "require": {
+        "php": "^8.2",
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "saschaegerer/phpstan-typo3": "^2.1 || ^3.1",
+        "vimeo/psalm": "^6.13 || ^7.0"
+    },
+    "bin": [
+        "bin/typo3-security"
+    ],
+    "config": {
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        }
+    }
+}
