@@ -79,22 +79,28 @@ phpstan_config() {
 
 run_audit() {
     section "composer audit – known vulnerabilities of the dependencies"
-    composer audit
+    local rc=0
+    composer audit || rc=$?
     endsection
+    return $rc
 }
 
 run_psalm() {
     section "Psalm taint analysis – request data into SQL, HTML, redirects, requests, files, shell"
     local fmt=(); [ $GH = 1 ] && fmt=(--output-format=github)
-    "$BIN_DIR/psalm" -c "$(psalm_config)" --taint-analysis --no-progress --no-cache --threads=4 "${fmt[@]}"
+    local rc=0
+    "$BIN_DIR/psalm" -c "$(psalm_config)" --taint-analysis --no-progress --no-cache --threads=4 "${fmt[@]}" || rc=$?
     endsection
+    return $rc
 }
 
 run_phpstan() {
     section "PHPStan"
     local fmt=(); [ $GH = 1 ] && fmt=(--error-format=github)
-    "$BIN_DIR/phpstan" analyse -c "$(phpstan_config)" --no-progress --memory-limit=2G "${fmt[@]}"
+    local rc=0
+    "$BIN_DIR/phpstan" analyse -c "$(phpstan_config)" --no-progress --memory-limit=2G "${fmt[@]}" || rc=$?
     endsection
+    return $rc
 }
 
 sg() {
@@ -114,13 +120,15 @@ run_semgrep() {
     local own=() f
     for f in "$ROOT"/Build/semgrep/*.yml; do [ -f "$f" ] && own+=(--config "Build/semgrep/$(basename "$f")"); done
     # the own rules still find what they were written for
-    sg --test --metrics=off "$rules/semgrep"
-    [ ${#own[@]} -eq 0 ] || sg --test --metrics=off Build/semgrep
+    local rc=0
+    sg --test --metrics=off "$rules/semgrep" || rc=$?
+    if [ ${#own[@]} -gt 0 ]; then sg --test --metrics=off Build/semgrep || rc=$?; fi
     sg scan --metrics=off --error --quiet \
         --config p/php --config p/owasp-top-ten --config p/secrets --config p/github-actions \
         --config "$rules/semgrep/typo3-sql.yml" "${own[@]}" \
-        --exclude Tests --exclude Build/semgrep --exclude .Build --exclude vendor --exclude .cache
+        --exclude Tests --exclude Build/semgrep --exclude .Build --exclude vendor --exclude .cache || rc=$?
     endsection
+    return $rc
 }
 
 write_baseline() {
@@ -157,6 +165,8 @@ case "$cmd" in
     baseline) write_baseline ;;
     init) run_init ;;
     all)
+        # each run_x returns the exit code of its tool: inside "||" set -e is off, so a function
+        # that ended with endsection would always report success
         failed=()
         run_audit || failed+=(audit)
         run_psalm || failed+=(psalm)
