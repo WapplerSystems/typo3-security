@@ -93,3 +93,36 @@ class Scope
         $qb->andWhere(Scope::render($site));
     }
 }
+
+class FalsePositives
+{
+    public function wrap(string $element, string $text): string
+    {
+        // ok: typo3-raw-sql-from-input
+        return ' <' . $element . '>' . $text;
+    }
+
+    public function compare($value)
+    {
+        // ruleid: typo3-raw-sql-from-input
+        $this->connection->executeQuery('SELECT * FROM x WHERE uid > ' . $value);
+        // ruleid: typo3-raw-sql-from-input
+        $this->connection->executeQuery("SELECT * FROM x WHERE title <= '" . $value);
+    }
+
+    public function counts(QueryBuilder $queryBuilder): int
+    {
+        $expr = $queryBuilder->expr();
+        // ok: typo3-raw-sql-from-input
+        $queryBuilder->where($expr->eq('deleted', 0));
+        return 0;
+    }
+
+    public function fromPool()
+    {
+        $qb = $this->pool->getQueryBuilderForTable('x');
+        // ok: typo3-raw-sql-from-input
+        $qb->andWhere($qb->expr()->eq('hidden', 0));
+    }
+}
+

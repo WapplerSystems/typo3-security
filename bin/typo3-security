@@ -137,7 +137,8 @@ write_baseline() {
     local cfg; cfg="$(psalm_config)"
     "$BIN_DIR/psalm" -c "$cfg" --taint-analysis --no-progress --no-cache --threads=4 \
         --set-baseline="$ROOT/Build/psalm/baseline.xml" || true
-    rm -f "$ROOT/Build/phpstan/baseline.neon"
+    # empty instead of deleted: a project config that includes baseline.neon must still load
+    printf 'parameters:\n\tignoreErrors: []\n' > "$ROOT/Build/phpstan/baseline.neon"
     cfg="$(phpstan_config)"
     "$BIN_DIR/phpstan" analyse -c "$cfg" --no-progress --memory-limit=2G \
         --generate-baseline="$ROOT/Build/phpstan/baseline.neon" --allow-empty-baseline

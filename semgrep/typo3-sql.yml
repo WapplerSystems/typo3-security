@@ -29,6 +29,12 @@ rules:
           - pattern-not-inside: function $F(..., float $PARAM, ...) { ... }
           - pattern-not-inside: function $F(..., bool $PARAM, ...) { ... }
           - pattern-not-inside: function $F(..., ?int $PARAM, ...) { ... }
+          # database objects passed in are tools, not data
+          - pattern-not-inside: function $F(..., QueryBuilder $PARAM, ...) { ... }
+          - pattern-not-inside: function $F(..., ?QueryBuilder $PARAM, ...) { ... }
+          - pattern-not-inside: function $F(..., Connection $PARAM, ...) { ... }
+          - pattern-not-inside: function $F(..., ExpressionBuilder $PARAM, ...) { ... }
+          - pattern-not-inside: function $F(..., ConnectionPool $PARAM, ...) { ... }
           - focus-metavariable: $PARAM
           - pattern: $PARAM
       # request data and anything read from an object (demand, model, settings)
@@ -45,8 +51,8 @@ rules:
           - pattern: $OBJ->$GETTER(...)
           - metavariable-regex:
               metavariable: $GETTER
-              # TYPO3 getters that only return integers are no source
-              regex: ^get(?!(PageIdsRecursive|LanguageId|Timestamp|Uid|Pid)\b)[A-Z]
+              # TYPO3 getters that only return integers, and getters of database objects, are no source
+              regex: ^get(?!(PageIdsRecursive|LanguageId|Timestamp|Uid|Pid|QueryBuilderForTable|ConnectionForTable|ConnectionByName|QueryBuilder|Connection|ConcreteQueryBuilder|ExpressionBuilder|DatabasePlatform|SchemaManager|Restrictions)\b)[A-Z]
     pattern-sanitizers:
       - pattern: (int)$X
       - pattern: (float)$X
@@ -85,12 +91,13 @@ rules:
       - pattern: $Q->quote(...)
     pattern-sinks:
       # SQL written by hand: a string with an SQL fragment glued to the value (FIELD(uid …), "… IN (", "x = " …) –
-      # wherever it goes afterwards (an ordering key of Extbase, a raw predicate, a statement)
+      # wherever it goes afterwards (an ordering key of Extbase, a raw predicate, a statement). A comparison operator
+      # counts only with a space or quote after it, so HTML such as ' <' . $tag is no SQL.
       - patterns:
           - pattern: '"$SQL" . $X'
           - metavariable-regex:
               metavariable: $SQL
-              regex: (?i)(field\(|order\s+by|group\s+by|\bwhere\b|\bselect\b|\bin\s*\($|\band\s|\bor\s|=\s*'?$|\s[<>]=?\s*'?$|\blike\s)
+              regex: (?i)(field\(|order\s+by|group\s+by|\bwhere\b|\bselect\b|\bin\s*\($|\band\s|\bor\s|=\s*'?$|\s[<>]=?(\s+'?|')$|\blike\s)
           - focus-metavariable: $X
       # Doctrine's own query builder quotes nothing
       - patterns:
